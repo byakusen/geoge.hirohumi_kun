@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>博文くん 〜明治ものしり問答〜</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Zen+Maru+Gothic:wght@500;700;900&family=Klee+One:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --kon:#15213d;        /* 紺 */
+    --kon2:#1d2b4e;
+    --kin:#d9a441;        /* 金 */
+    --kin-akarui:#f2cd6b;
+    --enji:#9b2d3b;       /* 臙脂 */
+    --enji-fuka:#6e1f29;
+    --washi:#f4ead6;      /* 生成り */
+    --washi-kage:#e7d8ba;
+    --washi-usu:rgba(244,234,214,.7);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    font-family:'Zen Maru Gothic',sans-serif;
+    background:
+      radial-gradient(ellipse at 50% -10%, #2a3a64 0%, transparent 55%),
+      radial-gradient(ellipse at 50% 120%, #101a32 0%, transparent 55%),
+      var(--kon);
+    color:var(--washi);
+    min-height:100%;
+    display:flex;
+    flex-direction:column;
+    overflow-x:hidden;
+    position:relative;
+  }
+  /* 紙テクスチャ風のノイズ */
+  body::before{
+    content:"";
+    position:fixed;inset:0;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(255,255,255,.012) 0 1px, transparent 1px 3px);
+    pointer-events:none;z-index:0;
+  }
+
+  /* ヘッダー */
+  header{
+    position:relative;z-index:2;
+    text-align:center;
+    padding:18px 16px 10px;
+    border-bottom:3px solid var(--kin);
+    background:linear-gradient(180deg, rgba(110,31,41,.4), transparent);
+  }
+  .mon{
+    display:inline-flex;align-items:center;gap:14px;
+  }
+  .mon-maru{
+    width:46px;height:46px;border-radius:50%;
+    border:3px solid var(--kin);
+    display:grid;place-items:center;
+    font-family:'Yuji Syuku',serif;font-size:24px;color:var(--kin-akarui);
+    background:radial-gradient(circle,#2a3a64,#15213d);
+  }
+  h1{
+    font-family:'Yuji Syuku',serif;
+    font-size:clamp(28px,4.2vw,52px);
+    color:var(--kin-akarui);
+    letter-spacing:.12em;
+    text-shadow:0 2px 0 #000,0 0 18px rgba(217,164,65,.35);
+  }
+  .sub{
+    font-size:clamp(13px,1.5vw,18px);
+    color:var(--washi-usu);
+    margin-top:4px;letter-spacing:.18em;
+  }
+
+  /* メイン舞台 */
+  main{
+    position:relative;z-index:2;
+    flex:1;
+    width:min(1100px,94vw);
+    margin:0 auto;
+    padding:22px 0 30px;
+    display:flex;flex-direction:column;gap:20px;
+  }
+
+  /* 博文の語り場 */
+  .stage{
+    display:flex;align-items:flex-start;gap:22px;
+  }
+  .hirobumi{
+    flex:0 0 auto;
+    width:clamp(120px,15vw,180px);
+    text-align:center;
+  }
+  .face{
+    width:clamp(120px,15vw,180px);
+    height:clamp(120px,15vw,180px);
+    border-radius:50%;
+    overflow:hidden;
+    background:#1d2b4e;
+    border:5px solid var(--kin);
+    box-shadow:0 0 0 4px var(--kon),0 10px 30px rgba(0,0,0,.5);
+    position:relative;
+    transition:transform .25s;
+  }
+  .face .mouth{
+    position:absolute;inset:0;
+    width:100%;height:100%;
+    object-fit:cover;
+    display:block;
+  }
+  .face .mouth.closed{z-index:1;}
+  .face .mouth.open{z-index:2;opacity:0;}   /* ふだんは閉じた口。話すとき重ねて見せる */
+  .face.talking-open .mouth.open{opacity:1;}
+  .face.no-img .mouth{display:none;}
+  .face-fallback{
+    display:none;
+    position:absolute;inset:0;z-index:3;
+    width:100%;height:100%;
+    align-items:center;justify-content:center;
+    font-family:'Yuji Syuku',serif;
+    font-size:clamp(20px,2.6vw,32px);line-height:1.15;
+    color:var(--kin-akarui);letter-spacing:.05em;
+    background:radial-gradient(circle at 50% 38%, #2a3a64, #15213d);
+  }
+  .face.no-img .face-fallback{display:flex;}
+  .name-tag{
+    margin-top:10px;font-family:'Yuji Syuku',serif;
+    font-size:clamp(16px,2vw,24px);color:var(--kin-akarui);letter-spacing:.1em;
+  }
+
+  /* 吹き出し */
+  .scroll{
+    flex:1;position:relative;
+    background:linear-gradient(180deg,var(--washi),var(--washi-kage));
+    color:var(--kon);
+    border-radius:14px;
+    padding:26px 30px;
+    min-height:170px;
+    box-shadow:0 12px 34px rgba(0,0,0,.45),inset 0 0 0 3px rgba(110,31,41,.25);
+    border:2px solid var(--kin);
+  }
+  .scroll::before{ /* 吹き出しのしっぽ */
+    content:"";position:absolute;left:-18px;top:48px;
+    border-style:solid;border-width:14px 18px 14px 0;
+    border-color:transparent var(--kin) transparent transparent;
+  }
+  .scroll .answer{
+    font-family:'Klee One',serif;
+    font-size:clamp(20px,2.6vw,32px);
+    line-height:1.75;font-weight:600;
+    letter-spacing:.02em;
+  }
+  .scroll .answer .em{color:var(--enji-fuka);font-weight:700;}
+
+  /* 質問エリア */
+  .ask-zone{
+    background:rgba(29,43,78,.7);
+    border:2px solid var(--kin);
+    border-radius:14px;
+    padding:18px 20px;
+  }
+  .ask-zone .label{
+    font-size:clamp(15px,1.7vw,20px);color:var(--kin-akarui);
+    margin-bottom:12px;letter-spacing:.1em;font-weight:700;
+  }
+  .input-row{display:flex;gap:12px;flex-wrap:wrap;}
+  #q{
+    flex:1;min-width:220px;
+    font-family:'Zen Maru Gothic',sans-serif;
+    font-size:clamp(18px,2.2vw,26px);font-weight:500;
+    padding:14px 18px;border-radius:10px;border:none;
+    background:var(--washi);color:var(--kon);
+  }
+  #q:focus{outline:3px solid var(--kin-akarui);}
+  .btn-ask{
+    font-family:'Yuji Syuku',serif;
+    font-size:clamp(18px,2.2vw,26px);
+    padding:14px 28px;border:none;border-radius:10px;cursor:pointer;
+    background:linear-gradient(180deg,var(--enji),var(--enji-fuka));
+    color:var(--washi);letter-spacing:.1em;
+    box-shadow:0 4px 0 #4a141c,0 6px 14px rgba(0,0,0,.4);
+    transition:transform .08s;
+  }
+  .btn-ask:active{transform:translateY(4px);box-shadow:0 1px 0 #4a141c;}
+
+  .panel{display:none;}
+  .panel.show{display:block;}
+
+  /* タブ切り替え */
+  .tabs{
+    display:flex;gap:10px;flex-wrap:wrap;justify-content:center;
+  }
+  .tab{
+    font-family:'Yuji Syuku',serif;
+    font-size:clamp(16px,2vw,22px);
+    padding:10px 24px;border-radius:999px;cursor:pointer;
+    background:rgba(244,234,214,.06);
+    color:var(--washi);
+    border:2px solid var(--kin);
+    letter-spacing:.08em;
+    transition:all .15s;
+  }
+  .tab:hover{background:rgba(217,164,65,.2);}
+  .tab.active{
+    background:linear-gradient(180deg,var(--kin),#b9842f);
+    color:var(--kon);font-weight:700;
+    box-shadow:0 4px 0 #7d5a1f;
+  }
+
+  /* クイズ */
+  .quiz-zone{
+    background:rgba(29,43,78,.7);
+    border:2px solid var(--kin);
+    border-radius:14px;
+    padding:20px 22px;
+  }
+  .quiz-head{
+    display:flex;justify-content:space-between;align-items:center;
+    flex-wrap:wrap;gap:10px;margin-bottom:14px;
+  }
+  .quiz-count{font-size:clamp(14px,1.6vw,18px);color:var(--kin-akarui);letter-spacing:.08em;font-weight:700;}
+  .quiz-score{font-size:clamp(14px,1.6vw,18px);color:var(--washi);}
+  .quiz-score b{color:var(--kin-akarui);}
+  .quiz-q{
+    font-family:'Klee One',serif;
+    font-size:clamp(19px,2.4vw,28px);font-weight:600;line-height:1.6;
+    color:var(--washi);margin-bottom:16px;
+  }
+  .quiz-choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .choice{
+    font-family:'Zen Maru Gothic',sans-serif;font-weight:700;
+    font-size:clamp(16px,1.9vw,22px);
+    padding:16px 18px;border-radius:12px;cursor:pointer;
+    background:var(--washi);color:var(--kon);
+    border:3px solid transparent;text-align:left;
+    transition:transform .08s,border-color .15s,background .15s;
+  }
+  .choice:hover{transform:translateY(-2px);}
+  .choice:disabled{cursor:default;opacity:.92;}
+  .choice.correct{background:#cfe6b8;border-color:#5c7a4a;}
+  .choice.wrong{background:#e7c2c2;border-color:var(--enji);}
+  .quiz-next{
+    margin-top:16px;display:flex;justify-content:flex-end;
+  }
+  .btn-next{
+    font-family:'Yuji Syuku',serif;
+    font-size:clamp(16px,2vw,22px);
+    padding:12px 26px;border:none;border-radius:10px;cursor:pointer;
+    background:linear-gradient(180deg,var(--enji),var(--enji-fuka));
+    color:var(--washi);letter-spacing:.08em;
+    box-shadow:0 4px 0 #4a141c;transition:transform .08s;
+  }
+  .btn-next:active{transform:translateY(4px);box-shadow:0 1px 0 #4a141c;}
+  .btn-next.retry{background:linear-gradient(180deg,var(--kin),#b9842f);color:var(--kon);box-shadow:0 4px 0 #7d5a1f;}
+
+  /* 年表 */
+  .nenpyo-zone{
+    background:rgba(29,43,78,.55);
+    border:2px solid var(--kin);
+    border-radius:14px;
+    padding:8px 6px 8px 4px;
+  }
+  .nenpyo{
+    position:relative;
+    list-style:none;
+    margin:0;padding:10px 18px 10px 0;
+    max-height:62vh;overflow-y:auto;
+  }
+  .nenpyo li{
+    position:relative;
+    display:grid;grid-template-columns:96px 1fr;gap:14px;
+    padding:12px 6px 12px 22px;
+    border-left:3px solid var(--kin);
+    margin-left:18px;
+  }
+  .nenpyo li::before{
+    content:"";position:absolute;left:-9px;top:18px;
+    width:14px;height:14px;border-radius:50%;
+    background:var(--kin-akarui);border:3px solid var(--kon);
+  }
+  .nenpyo li.big::before{background:var(--enji);width:18px;height:18px;left:-11px;}
+  .ny-year{
+    font-family:'Yuji Syuku',serif;
+    font-size:clamp(16px,1.9vw,22px);color:var(--kin-akarui);
+    letter-spacing:.04em;white-space:nowrap;
+  }
+  .ny-year small{display:block;font-size:.62em;color:var(--washi-usu);letter-spacing:0;}
+  .ny-text{
+    font-family:'Klee One',serif;
+    font-size:clamp(15px,1.8vw,21px);font-weight:600;line-height:1.55;
+    color:var(--washi);
+  }
+  .ny-text b{color:var(--kin-akarui);}
+  .nenpyo li.big .ny-text{color:#fff;}
+
+  /* 憲法コーナー */
+  .kenpo-zone{
+    background:rgba(29,43,78,.55);
+    border:2px solid var(--kin);
+    border-radius:14px;
+    padding:18px 18px 22px;
+  }
+  .kenpo-lead{
+    font-size:clamp(14px,1.7vw,19px);color:var(--kin-akarui);
+    letter-spacing:.06em;font-weight:700;margin:2px 2px 14px;
+  }
+  .kenpo-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .kcard{
+    text-align:left;cursor:pointer;
+    background:linear-gradient(180deg,var(--washi),var(--washi-kage));
+    color:var(--kon);border:3px solid var(--kin);border-radius:12px;
+    padding:14px 16px;transition:transform .08s,box-shadow .15s;
+    font-family:'Zen Maru Gothic',sans-serif;
+  }
+  .kcard:hover{transform:translateY(-2px);}
+  .kcard.sel{box-shadow:0 0 0 3px var(--enji),0 6px 16px rgba(0,0,0,.35);}
+  .kcard .kno{font-family:'Yuji Syuku',serif;font-size:clamp(16px,1.9vw,21px);color:var(--enji-fuka);letter-spacing:.06em;}
+  .kcard .keasy{font-size:clamp(15px,1.8vw,20px);font-weight:700;line-height:1.5;margin:6px 0 8px;}
+  .kcard .korig{font-size:clamp(11px,1.3vw,14px);color:#6b5a3e;line-height:1.45;border-top:1px dashed #b9a77f;padding-top:6px;}
+  .kcard .korig span{color:#8a7550;}
+
+  .cmp-title{
+    font-family:'Yuji Syuku',serif;
+    font-size:clamp(18px,2.2vw,26px);color:var(--kin-akarui);
+    letter-spacing:.08em;margin:26px 2px 12px;text-align:center;
+  }
+  .cmp-wrap{overflow-x:auto;}
+  table.cmp{
+    width:100%;border-collapse:collapse;
+    background:var(--washi);color:var(--kon);border-radius:10px;overflow:hidden;
+    font-size:clamp(13px,1.6vw,18px);
+  }
+  table.cmp th,table.cmp td{padding:11px 12px;border:1px solid #cdbb95;vertical-align:top;text-align:left;line-height:1.5;}
+  table.cmp thead th{font-family:'Yuji Syuku',serif;letter-spacing:.05em;color:var(--washi);}
+  table.cmp thead th.h-meiji{background:var(--enji-fuka);}
+  table.cmp thead th.h-now{background:#3a5a6e;}
+  table.cmp thead th.h-key{background:var(--kon2);}
+  table.cmp td.k{font-weight:700;background:rgba(217,164,65,.18);white-space:nowrap;}
+  table.cmp tbody tr:nth-child(even) td:not(.k){background:#efe3c8;}
+  .cmp-note{
+    font-size:clamp(13px,1.5vw,17px);color:var(--washi-usu);
+    line-height:1.6;margin:14px 4px 0;letter-spacing:.03em;
+  }
+
+  /* 発布式（紙芝居） */
+  .happu-zone{
+    background:rgba(29,43,78,.7);
+    border:2px solid var(--kin);
+    border-radius:14px;
+    padding:18px 18px 20px;
+  }
+  .happu-stage{
+    width:100%;
+    border-radius:12px;overflow:hidden;
+    border:2px solid var(--kin);
+    background:#15213d;
+    line-height:0;
+  }
+  .happu-stage svg{display:block;width:100%;height:auto;}
+  .happu-cap{
+    font-family:'Yuji Syuku',serif;
+    font-size:clamp(18px,2.3vw,26px);color:var(--kin-akarui);
+    letter-spacing:.06em;text-align:center;margin:14px 4px 4px;
+  }
+  .happu-nav{
+    display:flex;justify-content:space-between;align-items:center;
+    flex-wrap:wrap;gap:12px;margin-top:12px;
+  }
+  .happu-dots{display:flex;gap:7px;flex-wrap:wrap;}
+  .happu-dots .d{width:11px;height:11px;border-radius:50%;background:rgba(244,234,214,.25);border:1px solid var(--kin);}
+  .happu-dots .d.on{background:var(--kin-akarui);}
+  .btn-happu{
+    font-family:'Yuji Syuku',serif;
+    font-size:clamp(16px,2vw,22px);
+    padding:12px 28px;border:none;border-radius:10px;cursor:pointer;
+    background:linear-gradient(180deg,var(--enji),var(--enji-fuka));
+    color:var(--washi);letter-spacing:.08em;
+    box-shadow:0 4px 0 #4a141c;transition:transform .08s;
+  }
+  .btn-happu:active{transform:translateY(4px);box-shadow:0 1px 0 #4a141c;}
+  .btn-happu.replay{background:linear-gradient(180deg,var(--kin),#b9842f);color:var(--kon);box-shadow:0 4px 0 #7d5a1f;}
+
+  /* 顔のリアクション */
+  .face.seikai{box-shadow:0 0 0 4px var(--kon),0 0 34px 6px rgba(217,164,65,.85),0 10px 30px rgba(0,0,0,.5);}
+
+  @media(max-width:560px){
+    .quiz-choices{grid-template-columns:1fr;}
+    .nenpyo li{grid-template-columns:74px 1fr;gap:8px;}
+  }
+
+  footer{
+    position:relative;z-index:2;text-align:center;
+    font-size:13px;color:rgba(244,234,214,.4);
+    padding:14px;letter-spacing:.1em;
+  }
+  @media(max-width:560px){
+    .stage{flex-direction:column;align-items:center;}
+    .scroll::before{display:none;}
+    .hirobumi{order:-1;}
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="mon">
+      <span class="mon-maru">伊</span>
+      <div>
+        <h1>博文くん</h1>
+        <div class="sub">めいじ ものしり もんどう</div>
+      </div>
+      <span class="mon-maru">藤</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="stage">
+      <div class="hirobumi">
+        <div class="face" id="face">
+          <img class="mouth closed" src="https://github.com/byakusen/geoge.hirohumi_kun/blob/main/hirohumi.png?raw=true" alt="伊藤博文"
+               onerror="this.closest('.face').classList.add('no-img');">
+          <img class="mouth open" src="https://github.com/byakusen/geoge.hirohumi_kun/blob/main/hirohumi2.png?raw=true" alt="" aria-hidden="true">
+          <span class="face-fallback">伊<br>藤<br>博<br>文</span>
+        </div>
+        <div class="name-tag">伊藤博文</div>
+      </div>
+      <div class="scroll">
+        <div class="answer" id="answer"></div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="qa">問答</button>
+      <button class="tab" data-tab="quiz">クイズ</button>
+      <button class="tab" data-tab="nenpyo">年表</button>
+      <button class="tab" data-tab="kenpo">憲法</button>
+      <button class="tab" data-tab="happu">発布式</button>
+    </div>
+
+    <div class="panel show" id="panel-qa">
+      <div class="ask-zone">
+        <div class="label">▼ 博文くんに きいてみよう</div>
+        <div class="input-row">
+          <input id="q" type="text" placeholder="しつもんを 入力してね（れい：内閣総理大臣ってなに？）" autocomplete="off">
+          <button class="btn-ask" id="askBtn">きく</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-quiz">
+      <div class="quiz-zone">
+        <div class="quiz-head">
+          <div class="quiz-count" id="quizCount">第1問 / 全16問</div>
+          <div class="quiz-score">せいかい：<b id="quizScore">0</b> もん</div>
+        </div>
+        <div class="quiz-q" id="quizQ">問題を よみこみ中…</div>
+        <div class="quiz-choices" id="quizChoices"></div>
+        <div class="quiz-next" id="quizNextWrap" style="display:none;">
+          <button class="btn-next" id="quizNext">次の問題へ ▶</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-nenpyo">
+      <div class="nenpyo-zone">
+        <ul class="nenpyo" id="nenpyo"></ul>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-kenpo">
+      <div class="kenpo-zone">
+        <div class="kenpo-lead">▼ カードを タップすると、博文くんが やさしく せつめいするよ</div>
+        <div class="kenpo-cards" id="kenpoCards"></div>
+
+        <div class="cmp-title">明治の憲法と 今の憲法を くらべよう</div>
+        <div class="cmp-wrap">
+          <table class="cmp">
+            <thead>
+              <tr>
+                <th class="h-key">くらべるところ</th>
+                <th class="h-meiji">大日本帝国憲法<br><small>（明治の憲法）</small></th>
+                <th class="h-now">日本国憲法<br><small>（今の憲法）</small></th>
+              </tr>
+            </thead>
+            <tbody id="cmpBody"></tbody>
+          </table>
+        </div>
+        <div class="cmp-note">くらべると、同じ「日本の憲法」でも、こんなにちがう。どちらにも、その時代の事情があったのじゃ。なぜちがうのか、自分で考えてみるのも面白いぞ。</div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-happu">
+      <div class="happu-zone">
+        <div class="happu-stage" id="happuArt"></div>
+        <div class="happu-cap" id="happuCap"></div>
+        <div class="happu-nav">
+          <div class="happu-dots" id="happuDots"></div>
+          <button class="btn-happu" id="happuNext">次へ ▶</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>クラスで楽しむ 明治もんどうアプリ／答えは小学生むけにやさしくまとめています</footer>
+
+<script>
+// ===== 伊藤博文の知識（小学4年生むけ・博文くち調）=====
+// キーワードに当てはまる問いが来たら、その答えを返す。
+const KB = [
+  // ===== 生い立ち・名前 =====
+  {
+    keys:["生まれ","うまれ","いつ生","何年生","誕生","周防","すおう","束荷","つかり","どこで生"],
+    a:"わたしが生まれたのは1841年、周防国(すおうのくに)――いまの山口県光市(ひかりし)じゃ。家は貧しい百姓(ひゃくしょう、おひゃくしょう)でな。のちに父が長州藩(ちょうしゅうはん)の足軽(あしがる)の家にはいったので、わたしも下級の武士となった。まさか、その子が総理大臣になるとはのう。"
+  },
+  {
+    keys:["名前","なまえ","幼名","ようみょう","利助","りすけ","俊輔","しゅんすけ","春輔","名のり","改名"],
+    a:"子どものころの名は「利助(りすけ)」じゃ。師の吉田松陰(よしだしょういん)が「俊英(しゅんえい)の俊」をくださり「俊輔(しゅんすけ)」と名のった。のちに「春輔」、そして「博文(ひろぶみ)」となった。一生のうちに何度も名を変えたのよ。今みなが知る「伊藤博文」が、わたしの名となった。"
+  },
+  {
+    keys:["百姓","ひゃくしょう","農民","のうみん","身分","今太閤","いまたいこう","低い身分","貧しい"],
+    a:"わたしは「今太閤(いまたいこう)」とよばれた。昔、農民から天下人になった豊臣秀吉のように、わたしも貧しい百姓の子から日本で初めての内閣総理大臣になったからじゃ。生まれが低くとも、学びと努力で道はひらける――わたしの一生が、その証(あかし)よ。"
+  },
+  {
+    keys:["子ども時代","こどものころ","小さいころ","少年","しょうねん","幼い","奉公","ほうこう"],
+    a:"小さいころのわたしは、それはそれは貧しくてな。家計を助けるため、十二歳ごろから他家へ奉公(ほうこう)に出た。学問をしたくとも、本を買うお金にも苦労した。じゃが、苦しい暮らしの中で「いつか世の役に立ちたい」という思いが、わたしを強くしてくれたのじゃ。"
+  },
+  {
+    keys:["足軽","あしがる","下級武士","かきゅうぶし","武士になった","侍になった"],
+    a:"わたしの父が、長州藩の足軽(あしがる)・伊藤家の養子(ようし)となった。足軽とは、武士の中でもいちばん下のほうの身分よ。おかげで父とわたしは「伊藤」を名のり、武士の仲間入りをした。これが、のちにわたしが世に出ていく第一歩となったのじゃ。"
+  },
+  // ===== 家族 =====
+  {
+    keys:["父","ちち","おとう","十蔵","じゅうぞう","重蔵"],
+    a:"わたしの父は林十蔵(はやしじゅうぞう)、のちの伊藤十蔵(重蔵)じゃ。一度は商いに失敗して苦労したが、まじめに働き、長州藩の足軽の家にはいって武士となった。貧しくとも、わたしを学ばせようとしてくれた父の苦労を、わたしは生涯わすれなんだ。"
+  },
+  {
+    keys:["母","はは","おかあ","琴子","ことこ"],
+    a:"わたしの母は琴子(ことこ)という。父が萩(はぎ)へ働きに出たあいだ、わたしは母と二人、母の実家であずかってもらった時期もある。貧しいながらも、母はわたしを大切に育ててくれた。やさしい母であったよ。"
+  },
+  {
+    keys:["妻","つま","お嫁","梅子","うめこ","奥さん","結婚","けっこん"],
+    a:"わたしの妻は梅子(うめこ)という。明るく、人づきあいの上手な人でな。身分の低かったわたしを、ずっとささえてくれた。総理大臣になってからも、客の多いわが家をきりもりしてくれた、たのもしい連れあいであった。"
+  },
+  {
+    keys:["子ども","こども","息子","むすこ","子孫","しそん","末裔","まつえい"],
+    a:"わたしには子や養子がおり、その血すじは今の世にも続いておる。子孫の中には学者や実業家もおるという。貧しい百姓から始まったわが家が、こうして長く語りつがれていく――これにまさるよろこびはないのう。"
+  },
+  {
+    keys:["伊藤という名","なぜ伊藤","伊藤になった","姓","せい"],
+    a:"わたしは生まれたときは「林(はやし)」という姓じゃった。父が伊藤家の養子となったことで、「伊藤」を名のるようになったのよ。名も姓も、生まれつき決まったものではない。人は努力しだいで、新しい名も身分も手にできる――そういう時代の始まりであった。"
+  },
+  // ===== 学び・松下村塾 =====
+  {
+    keys:["松下村塾","しょうかそんじゅく","塾","じゅく","どこで学","学んだ場所"],
+    a:"わたしが学んだのは、萩(はぎ)にある松下村塾(しょうかそんじゅく)じゃ。吉田松陰先生がひらいた、小さな私塾(しじゅく)よ。ここからは高杉晋作(たかすぎしんさく)や久坂玄瑞(くさかげんずい)など、のちに日本を動かす若者が大ぜい育った。わたしも、その一人となったのじゃ。"
+  },
+  {
+    keys:["吉田松陰","よしだしょういん","松陰","しょういん","先生","師匠","ししょう"],
+    a:"吉田松陰(よしだしょういん)先生は、わたしの師じゃ。身分の上下なく、だれにでも学問をさずけ、「この国をどうすべきか」を熱く語る人であった。先生はわたしに「俊(しゅん)」の字をくださった。わたしが世に出られたのは、松陰先生のおかげといってもよい。"
+  },
+  {
+    keys:["塾に入れ","身分が低","戸外","とがい","立って聞","入門","入れなかった"],
+    a:"じつはわたしは身分が低かったため、松下村塾の中にあがることを、はじめは許されなんだ。戸の外に立ったまま、先生の話に耳をかたむけたのじゃ。それでも学びたい一心であった。身分や貧しさは、学ぶ心まではしばれぬ――そう信じておったよ。"
+  },
+  {
+    keys:["松陰の最期","しょういんの最期","師の死","安政の大獄","あんせい","帯を巻","遺体を引き取"],
+    a:"松陰先生が「安政の大獄(あんせいのたいごく)」で命を落とされたとき、わたしは江戸におって、先生の亡きがらを引き取った。そのとき、自分のしめていた帯(おび)を先生のご遺体に巻いてさしあげたのよ。師を思う気持ちは、いまも胸の奥にある。"
+  },
+  {
+    keys:["桂小五郎","かつらこごろう","木戸孝允","きどたかよし","従者","じゅうしゃ","世話になった"],
+    a:"わたしは若いころ、桂小五郎(かつらこごろう)――のちの木戸孝允(きどたかよし)の従者(じゅうしゃ、おともをする者)となり、江戸の長州藩の屋敷でくらした。木戸さんは維新(いしん)の大立て者でな、ずっとわたしの後ろだてになってくれた。よき先輩であったよ。"
+  },
+  {
+    keys:["井上馨","いのうえかおる","志道聞多","親友","しんゆう","出会った友"],
+    a:"井上馨(いのうえかおる)は、若いころからの大の親友じゃ。ともに尊王攘夷(そんのうじょうい)に走り、ともにイギリスへ密航(みっこう)し、明治の世では政府でならんで働いた。生涯をともにした、かけがえのない友よ。"
+  },
+  {
+    keys:["吉田稔麿","よしだとしまろ","久保五郎左衛門","くぼごろうざえもん","ともに学ん"],
+    a:"萩では、久保五郎左衛門(くぼごろうざえもん)という人の塾にも通うた。そこには吉田稔麿(よしだとしまろ)という同門もいてな、のちに松下村塾でも机をならべた。よき友や師にめぐまれたことが、貧しいわたしの大きな財産であった。"
+  },
+  // ===== 幕末の活動 =====
+  {
+    keys:["尊王攘夷","そんのうじょうい","攘夷","じょうい","外国を追い払"],
+    a:"若いころのわたしは「尊王攘夷(そんのうじょうい)」――天皇を中心にして、外国を追い払おうという考えに、ねっしんに加わった。今ふりかえれば血の気の多い若者であった。じゃが、のちに外国を実際に見て、その考えは大きく変わっていくことになる。"
+  },
+  {
+    keys:["長州藩","ちょうしゅうはん","長州","出身藩","どこの藩"],
+    a:"わたしは長州藩(ちょうしゅうはん)――いまの山口県の藩の出身じゃ。長州は薩摩(さつま)とならんで、江戸幕府をたおし新しい世をつくる中心となった藩よ。木戸孝允、高杉晋作、井上馨……仲間とともに、わたしも幕末の荒波(あらなみ)の中へとびこんでいったのじゃ。"
+  },
+  {
+    keys:["高杉晋作","たかすぎしんさく","功山寺","こうざんじ","挙兵","きょへい","一番に駆けつけ"],
+    a:"高杉晋作(たかすぎしんさく)が兵をあげた「功山寺(こうざんじ)の挙兵」のとき、わたしは真っ先にかけつけた。のちにわたしは言うたものよ。「わが人生で、ただ一つほこれることがあるとすれば、あのとき一番に高杉さんのもとへ駆けつけたことだ」とな。それほど大事な一日であった。"
+  },
+  {
+    keys:["攘夷から開国","考えが変わ","開国","かいこく","外国を追い払うのをやめ"],
+    a:"はじめは「外国を追い払え」と意気ごんでいたわたしも、実際にイギリスを見て考えが百八十度変わった。あまりにも国の力がちがう。むやみに戦っても日本がほろびるだけじゃ。「むしろ国を開き、外国に学んで強くなろう」――そう考える開国論(かいこくろん)者になったのよ。"
+  },
+  // ===== イギリス留学 =====
+  {
+    keys:["イギリス","いぎりす","留学","りゅうがく","渡航","とこう","ロンドン"],
+    a:"わたしは1863年、まだ若いころに、こっそりイギリスへ留学(りゅうがく)した。当時、外国へ行くことは禁じられていたから、いわば「密航(みっこう)」じゃ。ロンドンで英語を学び、進んだ国のようすを見て、わたしの考えはすっかり新しくなった。あの留学が、わたしの一生を変えたのよ。"
+  },
+  {
+    keys:["長州五傑","ちょうしゅうごけつ","長州ファイブ","五人","だれと留学","仲間と渡英"],
+    a:"イギリスへわたったのは、わたしをふくめて五人――「長州五傑(ちょうしゅうごけつ)」、いまでいう「長州ファイブ」じゃ。井上馨、山尾庸三(やまおようぞう)、遠藤謹助(えんどうきんすけ)、井上勝(いのうえまさる)、そしてわたし。みな、のちに日本の近代化をささえる人物になったぞ。"
+  },
+  {
+    keys:["なぜ留学","どうして留学","留学の理由","何のために"],
+    a:"なぜ留学したか。それは「西洋の進んだ学問や技術を学び、日本を強くしたい」と思うたからじゃ。本で読むだけではわからぬ。自分の目で見て、肌で感じることが何より大事。だから、危険をおかしてでも海をわたったのよ。"
+  },
+  {
+    keys:["辞書","じしょ","袖珍辞書","荷物","にもつ","上海","苦労した船","船旅"],
+    a:"イギリスへ向かう船旅は、それはそれは大変じゃった。わたしの荷物は、まちがいだらけの英語の辞書一冊と寝巻きだけ。とちゅうの上海(シャンハイ)では水兵のような粗末(そまつ)なあつかいを受け、苦しい思いをした。じゃが、その苦労がわたしをきたえてくれたのじゃ。"
+  },
+  {
+    keys:["ロンドンで学んだ","何を見た","博物館","美術館","工場","海軍","見学"],
+    a:"ロンドンでは、英語を学ぶだけでなく、博物館や美術館、工場、海軍の施設などをたくさん見学した。鉄でできた大きな船、立ちならぶ工場、にぎわう町……日本とのちがいに目をみはった。「この力の差をうめねば」――その思いが、わたしを動かしつづけたのよ。"
+  },
+  {
+    keys:["開国論に転じた理由","なぜ開国","力の差","国力","おどろいた"],
+    a:"イギリスを見たわたしは、日本と西洋の国力(こくりょく)の差に、ことばを失うほどおどろいた。これでは、いくら「攘夷だ」と意気ごんでも勝てぬ。それより、外国に学んで日本を強くするほうがよい――こうしてわたしは、攘夷をすて、開国論者へと変わったのじゃ。"
+  },
+  {
+    keys:["急いで帰国","いそいで帰","四国連合艦隊","しこくれんごう","攻撃を知っ"],
+    a:"留学のとちゅう、四つの国の連合艦隊(かんたい)が長州藩をせめるという話を聞いた。わたしと井上馨は「このままでは藩がほろびる」と、いそいで帰国した。藩のおえらがたに「戦いをやめ、国を開くべきだ」と必死に説いたが、聞き入れてはもらえなんだ……。"
+  },
+  {
+    keys:["下関戦争","しものせきせんそう","馬関戦争","ばかん","通訳","つうやく"],
+    a:"四国連合艦隊と長州藩との「下関戦争(しものせきせんそう)」が起きたとき、わたしは英語ができたので、和平の話し合いの通訳(つうやく)をつとめた。戦いのあとの後しまつに走りまわったのよ。英語を学んでおいたことが、こんなときに大いに役立ったのじゃ。"
+  },
+  {
+    keys:["英語","えいご","英語が得意","語学","ことば","話せた"],
+    a:"わたしは英語が得意でな。これは留学のおかげよ。外国との話し合いや条約づくりで、英語のできるわたしは大いに重宝(ちょうほう)された。語学は、世界とつながるための強い武器になる。みなも、コツコツと学ぶがよいぞ。"
+  },
+  // ===== 明治政府での出世 =====
+  {
+    keys:["明治維新","めいじいしん","維新","いしん","新しい政府","明治になって"],
+    a:"幕府がたおれ「明治維新(めいじいしん)」で新しい世が始まると、わたしは名を「伊藤博文」と改め、新政府につかえた。英語ができ、外国のことにくわしいわたしは、さっそく重い役目をまかされた。貧しい百姓の子が、いよいよ国づくりの表舞台に立ったのじゃ。"
+  },
+  {
+    keys:["兵庫県知事","ひょうごけんちじ","知事","ちじ","初代知事"],
+    a:"明治の初め、わたしは初代の兵庫県知事(ひょうごけんちじ)をつとめた。まだ二十代の若さでな。外国船の多い港町・神戸(こうべ)をおさめる、たいへんな役目であった。若くして大きな仕事をまかされ、わたしはがむしゃらに働いたものよ。"
+  },
+  {
+    keys:["神戸事件","こうべじけん","堺事件","さかいじけん","外国との争い解決"],
+    a:"明治の初め、外国人とのあいだに「神戸事件」「堺事件」というやっかいなもめごとが起きた。英語ができ、外国の事情にくわしいわたしは、その解決のために走りまわった。これがみとめられて、わたしの出世(しゅっせ)の足がかりとなったのじゃ。"
+  },
+  {
+    keys:["アメリカ","あめりか","渡米","貨幣","かへい","お金の制度","新貨条例","金本位制"],
+    a:"明治のはじめ、わたしはお金の仕組みを学ぶためアメリカへわたった。そして、新しいお金のきまり(新貨条例)をつくるのに力をつくした。「円(えん)」というお金の単位は、このころに定まったものよ。新しい国には、新しいお金の仕組みが要るのじゃ。"
+  },
+  {
+    keys:["岩倉使節団","いわくらしせつだん","使節団","しせつだん","副使","ふくし","世界を見て回"],
+    a:"1871年、わたしは岩倉具視(いわくらともみ)を団長とする「岩倉使節団」の副使(ふくし)として、欧米(おうべい)の国々を見て回った。進んだ国の政治や産業を、じかに学ぶ大旅行よ。この旅で、わたしは大久保利通(おおくぼとしみち)の信頼(しんらい)を得て、いっそう重んじられるようになったのじゃ。"
+  },
+  {
+    keys:["大久保利通","おおくぼとしみち","大久保","師とあおいだ","信頼"],
+    a:"大久保利通(おおくぼとしみち)は、明治政府を引っぱった大政治家じゃ。わたしは大久保さんを兄のようにしたい、その片うで(かたうで)としてはたらいた。大久保さんが不平士族(ふへいしぞく)に暗殺(あんさつ)されたあと、わたしがその役目を受けついだのよ。"
+  },
+  {
+    keys:["木戸孝允と","きどさん","木戸の後ろだて","先輩"],
+    a:"木戸孝允(きどたかよし)さんは、若いころに従者として仕えた、わたしの大先輩よ。明治の世でも、ずっとわたしの後ろだてになってくれた。木戸さんと大久保さん――この二人にみとめられたことが、わたしが世に出る大きな力となったのじゃ。"
+  },
+  {
+    keys:["征韓論","せいかんろん","西郷隆盛","さいごうたかもり","西郷と対立","反対した"],
+    a:"明治の初め、西郷隆盛(さいごうたかもり)らが「朝鮮へ兵を送ろう」という征韓論(せいかんろん)をとなえた。わたしは大久保さんとともに「いまは外より内――国づくりが先だ」と反対した。この争いに敗れた西郷さんは、政府を去っていった。むずかしい時代であったのう。"
+  },
+  {
+    keys:["内務卿","ないむきょう","大久保の後","政府の中心","跡を継"],
+    a:"大久保利通さんが暗殺されたあと、わたしはその後を受けて「内務卿(ないむきょう)」という、政府でいちばん大事な役目の一つについた。国の中のさまざまな政(まつりごと)を切りまわす、たいへんな仕事じゃ。いよいよわたしが、政府の中心となっていったのよ。"
+  },
+  {
+    keys:["殖産興業","しょくさんこうぎょう","工部卿","こうぶきょう","産業","工場をつく","近代化"],
+    a:"わたしは「工部卿(こうぶきょう)」として、国の産業をさかんにする「殖産興業(しょくさんこうぎょう)」を進めた。鉄道をしき、工場を建て、外国の技術を取り入れる。国を強くするには、まず産業を育てねばならぬ――そう信じて力をつくしたのじゃ。"
+  },
+  {
+    keys:["鉄道","てつどう","汽車","きしゃ","電信","でんしん"],
+    a:"明治の世、わたしたちは鉄道(てつどう)や電信(でんしん)など、新しい技術を次々に取り入れた。新橋(しんばし)と横浜(よこはま)のあいだに、日本で初めて汽車が走ったときの人々のおどろきといったら! 国が近代化していくよろこびを、わたしも肌で感じておった。"
+  },
+  // ===== 憲法・制度づくり =====
+  {
+    keys:["憲法","けんぽう","大日本帝国憲法","だいにっぽんていこく","明治憲法","つくった憲法"],
+    a:"わたしの一生でいちばんの仕事は、日本で初めての近代的な憲法「大日本帝国憲法(明治憲法)」をつくったことじゃ。1889年に発布(はっぷ)された。憲法とは、国のいちばん大もとのきまり。これによって、日本は法にもとづいて治める国――立憲国家(りっけんこっか)への一歩をふみ出したのよ。"
+  },
+  {
+    keys:["ドイツ","どいつ","オーストリア","憲法調査","ヨーロッパで学ん","お手本"],
+    a:"よい憲法をつくるため、わたしはわざわざヨーロッパへわたり、ドイツやオーストリアの憲法を調べた。とくに、天皇を中心にすえるドイツの仕組みを手本とした。日本に合った国のかたちは何か――それを真けんに考え、学んで持ち帰ったのじゃ。"
+  },
+  {
+    keys:["明治十四年の政変","大隈重信","おおくましげのぶ","大隈と対立","政変"],
+    a:"大隈重信(おおくましげのぶ)さんが、イギリス流の議会政治を急いで取り入れようとしたとき、わたしは「日本にはまだ早い」と反対した。これが「明治十四年の政変」じゃ。あとに大隈さんとは政治のやり方をめぐって、よきライバルにもなった。意見がぶつかるのも、世をよくするためよ。"
+  },
+  {
+    keys:["内閣制度","ないかくせいど","内閣をつくった","内閣をつく","仕組みをつく"],
+    a:"1885年、わたしは古い役所のしくみをあらため、新しく「内閣制度(ないかくせいど)」をつくった。何人かの大臣が役わけをして国を治める、今に続く仕組みよ。そして、その初代のかしらである内閣総理大臣(そうりだいじん)に、このわたしがなったのじゃ。"
+  },
+  {
+    keys:["内閣総理大臣","そうりだいじん","総理大臣","初代総理","初代","首相","しゅしょう"],
+    a:"わたしは1885年、日本で初めての内閣総理大臣(ないかくそうりだいじん)になった。今でいう、日本の政治のいちばんのリーダーよ。貧しい百姓の子が、国のトップに立ったのじゃ。「身分でなく力で人を用いる」――そういう新しい時代が、たしかに来たのだのう。"
+  },
+  {
+    keys:["何回総理","何度","四回","4回","何度も総理","つとめた回数"],
+    a:"わたしは内閣総理大臣を、なんと四回もつとめた。初代・五代・七代・十代じゃ。一度きりではなく、何度も国のかじ取りをまかされた。それだけ、わたしへの期待が大きかったということかもしれぬのう。ありがたいことであった。"
+  },
+  {
+    keys:["枢密院","すうみついん","枢密院議長","ぎちょう","重要な会議"],
+    a:"わたしは初代の枢密院議長(すうみついんぎちょう)もつとめた。枢密院とは、天皇に大事なことを助言する、たいへん重い会議よ。憲法の草案(そうあん)も、ここでじっくり話し合って練りあげた。国の大もとを決める仕事に、わたしは深くかかわったのじゃ。"
+  },
+  {
+    keys:["憲法をつくった仲間","井上毅","いのうえこわし","金子堅太郎","伊東巳代治","起草","協力者"],
+    a:"憲法づくりは、わたし一人の手がらではない。井上毅(いのうえこわし)、伊東巳代治(いとうみよじ)、金子堅太郎(かねこけんたろう)といった、すぐれた仲間とともに、何度も話し合い、書き直して仕上げたのじゃ。大きな仕事ほど、よき仲間の力が要る。これは忘れてはならぬ。"
+  },
+  {
+    keys:["帝国議会","ていこくぎかい","議会","ぎかい","貴族院","きぞくいん","貴族院議長"],
+    a:"憲法ができると、国民の代表が話し合う「帝国議会(ていこくぎかい)」が開かれた。わたしは、その一つである貴族院(きぞくいん)の初代議長もつとめた。みなで話し合って国のことを決める――そういう仕組みを、日本に根づかせようとしたのよ。"
+  },
+  {
+    keys:["立憲","りっけん","立憲政治","民権","みんけん","法で治める","とは"],
+    a:"「立憲政治(りっけんせいじ)」とは、王さまや一部の人の思いつきでなく、憲法という決まりにもとづいて国を治めることよ。わたしは、憲法の大事な役目は「権力を行きすぎぬようおさえ、国民の権利を守ること」にあると説いた。法の力で世を治める――これが新しい日本のすがたじゃ。"
+  },
+  // ===== 外交・戦争 =====
+  {
+    keys:["日清戦争","にっしんせんそう","清","しん","中国と戦","戦争のとき総理"],
+    a:"わたしが二度目の総理大臣のとき、日本は清(しん)――いまの中国と戦う「日清戦争」が起きた(1894年)。わたしは総理として、戦いの全体をとりしきった。勝ったあとの講和(こうわ)、つまり仲直りの話し合いにも、自ら出向いたのじゃ。"
+  },
+  {
+    keys:["下関条約","しものせきじょうやく","講和","こうわ","日清講和","条約を結ん"],
+    a:"日清戦争のあと、わたしは故郷の地・下関(しものせき)で、清との講和条約「下関条約」をまとめた。戦いを終わらせ、平和を結ぶ大事な話し合いよ。外交のうでをみがいてきたわたしが、その大役をはたしたのじゃ。"
+  },
+  {
+    keys:["第二次","第三次","第四次","二回目","三回目","四回目の内閣","その後の内閣"],
+    a:"わたしは初代のあとも、二度・三度・四度と内閣をつくった。日清戦争を戦った内閣、政党(せいとう)と手を組もうとした内閣……それぞれにご苦労があった。うまくいったこともあれば、議会との対立で短く終わったこともある。政(まつりごと)とは、ままならぬものよ。"
+  },
+  {
+    keys:["立憲政友会","りっけんせいゆうかい","政友会","せいゆうかい","政党をつく","党をつくった","総裁"],
+    a:"わたしは1900年、「立憲政友会(りっけんせいゆうかい)」という政党(せいとう)をつくり、初代の総裁(そうさい)となった。政党とは、同じ考えの人が集まって政治を動かす仲間のことよ。これによって、政党が中心となって国を治める「政党政治」への道がひらかれたのじゃ。"
+  },
+  {
+    keys:["政党政治","せいとうせいじ","板垣退助","いたがきたいすけ","政党にうつ","道をひらい"],
+    a:"はじめは政府と議会がはげしく対立したものよ。じゃがわたしは、議会の政党と手を結ぶことが、これからの政治には欠かせぬと考えた。みずから政党をつくり、対立する人ともときに手を組む。みなで話し合って治める世を――そう願うておった。"
+  },
+  {
+    keys:["ロシア","ろしあ","日英同盟","にちえいどうめい","訪露","協商","慎重"],
+    a:"日露の対立が深まったころ、わたしはロシアとの話し合いの道をさぐろうと、みずからロシアへわたった。戦いはできるだけさけたかったのじゃ。結局は日英同盟が結ばれる流れとなったが、最後まで平和の道をさがしつづけたのが、わたしという男よ。"
+  },
+  {
+    keys:["日露戦争","にちろせんそう","戦争に反対","戦争に慎重","戦いをさけ"],
+    a:"日露戦争(にちろせんそう)の開戦に、わたしは慎重(しんちょう)であった。戦いは多くの命をうばう。できることなら、話し合いで切りぬけたい――そう考えたのよ。力でぶつかる前に、まず知恵をしぼる。それが、外交を重んじたわたしの信念であった。"
+  },
+  // ===== 韓国・最期 =====
+  {
+    keys:["韓国統監","かんこくとうかん","統監","とうかん","朝鮮","ちょうせん","韓国","かんこく"],
+    a:"日露戦争のあと、わたしは初代の韓国統監(かんこくとうかん)という役についた。当時の日本は、となりの韓国(大韓帝国)を保護国(ほごこく)とし、その政治に深くかかわっていた。このできごとは、日本と韓国とで見方が大きくちがう、むずかしい歴史じゃ。両方の立場から学ぶことが大切よ。"
+  },
+  {
+    keys:["韓国併合","かんこくへいごう","併合","へいごう","慎重だった","反対した"],
+    a:"わたしは、韓国を日本に「併合(へいごう)する」――一つの国にしてしまうことには、慎重(しんちょう)であったと伝わる。じゃが、わたしが統監をつとめたこと自体が、韓国の人々にとっては自分たちの国をうばわれていく出来事であった。立場がちがえば、見え方もまるでちがう。これは深く考えるべきことじゃ。"
+  },
+  {
+    keys:["ハルビン","はるびん","最期","さいご","亡くなった","暗殺","あんさつ","撃たれ","死んだ"],
+    a:"1909年、わたしは中国のハルビン駅で、命を落とした。韓国の独立運動家・安重根(あんじゅうこん)に撃たれたのじゃ。日本にとってわたしは英雄(えいゆう)でも、韓国の人にとっては国をうばった相手であった。同じ出来事が、見る人によってまるでちがって見える――歴史のむずかしさよ。"
+  },
+  {
+    keys:["安重根","あんじゅうこん","アンジュングン","撃った人","だれに撃たれ"],
+    a:"わたしを撃ったのは、安重根(あんじゅうこん)という韓国(朝鮮)の人じゃ。彼にとっては、国をうばう日本の中心人物であるわたしをたおすことが、祖国を守る行いであった。韓国では今も英雄とされておる。一つの行いが、国によって「テロ」とも「義挙(ぎきょ)」ともよばれる。歴史は、いろいろな目で見ねばならぬ。"
+  },
+  {
+    keys:["何歳","なんさい","いくつ","年齢","ねんれい","享年","きょうねん","何歳で死","いくつで","死んだとき何歳"],
+    a:"わたしが世を去ったのは1909年、ハルビンでのことじゃ。生まれが1841年ゆえ、亡くなったのは満(まん)六十八、数(かぞ)えで六十九であった。貧しい百姓の子に生まれ、総理大臣を四度つとめ、波らんに満ちた一生であったよ。"
+  },
+  {
+    keys:["お墓","おはか","墓","はか","どこに眠","葬式","そうしき","国葬"],
+    a:"わたしの葬儀(そうぎ)は、国をあげての盛大なもの――国葬(こくそう)であった。お墓は、いまの東京都品川区にある。日本で初めての総理大臣をしのんで、多くの人が見送ってくれたと聞く。ありがたいことよのう。"
+  },
+  // ===== 性格・人となり =====
+  {
+    keys:["性格","せいかく","どんな人","人がら","ひとがら","明るい","社交的"],
+    a:"わたしか? 明るくて、人づきあいが大すきな、おしゃべりな男よ。身分の高い低いにこだわらず、だれとでも気さくに話した。怒(おこ)ることもあったが、根は陽気(ようき)でな。むずかしい話も、笑いをまじえて語るのが、わたしの流儀(りゅうぎ)であった。"
+  },
+  {
+    keys:["見た目","みため","顔","かお","外見","背","せ","ひげ","どんな姿","体つき"],
+    a:"わたしは背はそう高くはなかったが、若いころは筋肉質(きんにくしつ)でがっしりしておった。年をとってからは、りっぱなひげをたくわえたものよ。千円札(せんえんさつ)の顔として、昔の人にはなじみ深かったろう。今でも肖像(しょうぞう)が残っておるぞ。"
+  },
+  {
+    keys:["身分にとらわれ","えらぶらない","気さく","へりくだ","おごらない"],
+    a:"わたしは総理大臣になっても、けっしておごらなんだ。もとは貧しい百姓の子じゃからな。身分や肩書きで人を見るのはきらいで、だれにでも気さくに話しかけた。えらくなっても初心(しょしん)を忘れぬ――これは、わたしがいちばん大事にしたことよ。"
+  },
+  {
+    keys:["知らないことは","失敗","しっぱい","まちがい","認める","正直"],
+    a:"わたしは、知らぬことは「知らぬ」と正直に言う男であった。まちがいを認めるのは、はずかしいことではない。むしろ、知ったかぶりをするほうがおそろしい。素直に学び、まちがいを正していく――それが、人を大きくするのじゃ。"
+  },
+  {
+    keys:["人づきあい","つきあい上手","人を集め","人望","にんぼう","親しまれ"],
+    a:"わたしの家には、いつも客が絶えなんだ。身分を問わず、若い者も外国人も、よく招いて語り合うた。人の話によく耳をかたむけ、相手を立てる。だからこそ、いろいろな人がわたしのまわりに集まったのよ。人とのつながりこそ、政治家の力じゃ。"
+  },
+  {
+    keys:["お酒","おさけ","酒","さけ","宴会","えんかい","飲んだ"],
+    a:"わたしは酒も好きで、宴会(えんかい)もにぎやかにやったほうじゃ。気のおけぬ仲間と杯(さかずき)をかわし、政の話も、世間話も、大いに語り合うた。かたくるしいばかりが政治家ではない。ときには楽しくやることも、人の心をつかむには大事なのよ。"
+  },
+  {
+    keys:["努力","どりょく","がんばった","苦労","くろう","はい上が","勉強家"],
+    a:"わたしの一生は、努力(どりょく)のかたまりよ。貧しさにも、身分の低さにも負けず、学びつづけ、働きつづけた。生まれは選べぬが、生き方は自分で選べる。みなも、いまの境遇(きょうぐう)に負けず、こつこつと進むがよい。道はかならずひらける――わたしが証(あかし)じゃ。"
+  },
+  // ===== 趣味・逸話 =====
+  {
+    keys:["漢詩","かんし","詩","し","号","ごう","春畝","しゅんぽ"],
+    a:"わたしは漢詩(かんし)――中国ふうの詩をつくるのを好んだ。わたしの号(ごう、別の名)は「春畝(しゅんぽ)」というのよ。政治のあいまに筆をとり、心のうちを詩にこめた。荒々(あらあら)しいばかりでなく、こういう風流(ふうりゅう)な一面も、わたしにはあったのじゃ。"
+  },
+  {
+    keys:["趣味","しゅみ","好きなこと","このみ","楽しみ","何が好き"],
+    a:"わたしの楽しみは、漢詩をつくること、書物を読むこと、そして人と語り合うことよ。新しい知識を仕入れるのが、なにより好きでな。学ぶことそのものが、わたしにとっては一番の楽しみであった。みなにも、夢中になれる学びが見つかるとよいのう。"
+  },
+  {
+    keys:["読書","どくしょ","本","ほん","学問好き","勉強","読むのが好き"],
+    a:"わたしは本を読み、学ぶことが大すきじゃった。貧しくて本も買えなんだ少年が、世界を見て、書物を読みあさり、やがて憲法までつくる人物になった。学びは人を変える――これは、わたしの一生がはっきり示しておる。みなも、よく学ぶがよいぞ。"
+  },
+  {
+    keys:["滄浪閣","そうろうかく","別荘","べっそう","住んだ家","屋敷"],
+    a:"わたしは「滄浪閣(そうろうかく)」とよぶ別荘(べっそう)をもっておった。海の見える、ゆかしい屋敷でな。そこに大事な客を招いては、国の行く末を語り合うた。「滄浪閣主人」と、みずから名のることもあったのよ。"
+  },
+  {
+    keys:["千円札","せんえんさつ","お札","おさつ","紙幣","しへい","お金になった"],
+    a:"昔のお札――千円札(せんえんさつ)に、わたしの顔がえがかれていた時期がある。1963年から1986年まで使われたのよ。日本で初めての総理大臣として、お札の顔にえらばれたのじゃ。みなのおじいさん・おばあさんなら、見おぼえがあるかもしれんのう。"
+  },
+  {
+    keys:["銅像","どうぞう","像","ぞう","記念館","きねんかん","のこってる","ゆかりの地"],
+    a:"わたしのふるさと・山口県には、生家(せいか、生まれた家)や記念館(きねんかん)があり、銅像(どうぞう)も建っておる。日本の近代をきずいた人物として、いまも各地で語りつがれておるのじゃ。機会があれば、たずねてみるのもよかろう。"
+  },
+  {
+    keys:["憲法発布","はっぷ","発布の日","お祝い","逸話","エピソード"],
+    a:"1889年、憲法が発布(はっぷ)された日、町は祭りのようににぎわった。長い年月をかけ、苦労して仕上げた憲法じゃ。「これで日本も、法にもとづく国になった」――そう思うと、わたしの胸にもこみあげるものがあった。一生でわすれられぬ一日であった。"
+  },
+  {
+    keys:["名言","めいげん","ことば","座右","残した言葉","格言"],
+    a:"わたしの言葉として伝わるものに、高杉さんのもとへ一番に駆けつけたことを「わが人生でただ一つほこれること」と語ったものがある。地位や名誉(めいよ)より、いざというときに友のために動けたこと――それをほこりとした。そういう男であったのよ。"
+  },
+  {
+    keys:["友情","ゆうじょう","友","とも","仲間を大事","友達","ともだち"],
+    a:"わたしは、友や仲間をなにより大事にした。高杉晋作、井上馨、木戸孝允……苦楽(くらく)をともにした仲間がいたからこそ、貧しいわたしも世に出られた。一人の力には限りがある。よき仲間とともに進むこと――これを、みなにも伝えたいのじゃ。"
+  },
+  // ===== 評価・後世 =====
+  {
+    keys:["なぜ有名","ゆうめい","すごい","えらい","有名な理由","何をした人"],
+    a:"わたしが有名なわけは、日本で初めての内閣総理大臣になり、日本初の憲法をつくったからじゃ。貧しい身分から国のトップにのぼりつめ、近代日本の土台をきずいた。じゃが韓国統監としての一面など、評価の分かれるところもある。光も影も、あわせて学ぶのが歴史よ。"
+  },
+  {
+    keys:["どんな時代","明治時代","めいじじだい","時代","じだい","いつの人"],
+    a:"わたしが生きたのは「明治時代」――日本が古い世から抜け出し、西洋に学んで近代国家へと生まれ変わった大変革(だいへんかく)の時代じゃ。ちょんまげをやめ、洋服を着て、汽車が走り、憲法ができた。その大きな変化のまんなかに、わたしはいたのよ。"
+  },
+  {
+    keys:["文明開化","ぶんめいかいか","西洋化","せいよう","近代","文明","変わった"],
+    a:"明治の世は「文明開化(ぶんめいかいか)」――西洋の文化や技術が、どっと日本に入ってきた時代じゃ。洋服、ランプ、汽車、新しい学問……わたしたちは古いものと新しいものの間で悩みながら、日本に合うかたちをさがした。国づくりとは、そういうものよ。"
+  },
+  {
+    keys:["評価","ひょうか","のちの世","後世","賛否","両方の見方","良い面悪い面"],
+    a:"わたしへの評価は、立場によって大きくちがう。日本では「近代国家の父」とたたえられるが、韓国では「国をうばった相手」とされる。一人の人物を、英雄とも、悪人とも見る――歴史とは、そういうものよ。一つの見方にとらわれず、いろいろな立場から考えてみてほしい。"
+  },
+  {
+    keys:["元老","げんろう","重鎮","じゅうちん","年をとってから","引退後"],
+    a:"総理大臣をしりぞいたあとも、わたしは「元老(げんろう)」とよばれた。次の総理をだれにするかなど、国の大事を相談される、長老(ちょうろう)の役じゃ。表舞台を退いても、長く明治の政治を見守りつづけた。経験を積んだ者の知恵もまた、国には欠かせぬのよ。"
+  },
+  {
+    keys:["山県有朋","やまがたありとも","ライバル","好敵手","対立した人"],
+    a:"同じ長州出身の山県有朋(やまがたありとも)は、わたしのよきライバルじゃった。わたしが憲法や政党を重んじたのに対し、山県さんは軍(ぐん)を重んじた。考えは時にぶつかったが、たがいに明治の国づくりをになった大物どうしよ。よき競い手がいたことも、わたしの幸運であった。"
+  },
+  {
+    keys:["維新三傑","いしんさんけつ","西郷大久保木戸","三人の関係","先輩たち"],
+    a:"明治維新をなしとげた中心人物・西郷隆盛、大久保利通、木戸孝允は「維新三傑(いしんさんけつ)」とよばれる。わたしは、この三傑につぐ世代でな、三人が早くにこの世を去ったあと、その志を受けついで明治の国づくりを進めたのじゃ。"
+  },
+  {
+    keys:["教訓","きょうくん","学ぶ","まなぶ","博文から","どう生きる","メッセージ"],
+    a:"わたしから何を学ぶか、か。生まれや境遇(きょうぐう)に負けず、学びつづけること。広い世界を、自分の目で見ること。考えのちがう相手とも、話し合う道をさがすこと。そして、いざというとき友のために動くこと。よい面もあやまちも、両方ふくめて、わたしを学んでほしいのじゃ。"
+  },
+  // ===== その他・補足 =====
+  {
+    keys:["出身","しゅっしん","どこの人","山口","やまぐち","ふるさと","故郷"],
+    a:"わたしは長州、いまの山口県の生まれよ。山口は、わたしのほかにも木戸孝允、高杉晋作、山県有朋など、明治をつくった人物を大ぜい生んだ土地じゃ。海にひらけ、外の世界に目を向ける気風(きふう)があった。そんな土地で、わたしは育ったのじゃ。"
+  },
+  {
+    keys:["改名","かいめい","名前を変え","何度も名前","いろんな名前"],
+    a:"わたしは一生のあいだに、利助→俊輔→春輔→博文と、何度も名を変えた。号は「春畝(しゅんぽ)」。昔の人は、成長や立場のうつり変わりにつれて名を変えたのよ。名前一つとっても、わたしの歩んできた長い道のりが見えてくるじゃろう。"
+  },
+  {
+    keys:["なぜ百姓から総理","どうやって出世","出世のひけつ","成功の理由","はい上がった理由"],
+    a:"貧しい百姓の子のわたしが、なぜ総理大臣になれたか。それは、よき師と仲間にめぐまれ、英語を身につけ、危険をおかして世界を見たからじゃ。そして何より、あきらめず学びつづけたこと。運も味方したが、努力なくして運は生かせぬ。これは、たしかなことよ。"
+  },
+  {
+    keys:["どうやって英語","英語どうやって","英語の勉強","語学の勉強"],
+    a:"わたしの英語は、イギリス留学でみがいたものよ。はじめはまちがいだらけの辞書を片手に、必死で学んだ。完ぺきを待たず、まず使ってみる。それがわたしの上達のひけつであった。語学は、はずかしがらず口に出すことが、いちばんの近道じゃ。"
+  },
+  {
+    keys:["長州五傑のその後","留学仲間のその後","山尾庸三","井上勝","遠藤謹助","仲間はどうなっ"],
+    a:"ともにイギリスへわたった長州五傑のその後も、立派なものよ。井上勝(いのうえまさる)は「鉄道の父」とよばれ、山尾庸三(やまおようぞう)は工業や法律を、遠藤謹助(えんどうきんすけ)はお金(造幣)をになった。みな、それぞれの場で日本の近代化をささえたのじゃ。"
+  },
+  {
+    keys:["教育","きょういく","学校","がっこう","教育令","学制"],
+    a:"わたしは、国を強くするには教育(きょういく)が何より大事だと考えた。みなが学校で学び、知恵をつければ、国全体が強くなる。「教育令(きょういくれい)」など、学びの仕組みをととのえることにも力をつくした。いまみなが学校で学べるのも、こうした明治の土台があってのことよ。"
+  },
+  {
+    keys:["天皇","てんのう","明治天皇","めいじてんのう","朝廷","ちょうてい","仕えた"],
+    a:"わたしは明治天皇(めいじてんのう)のもとで働いた。憲法では天皇を国の中心にすえつつ、政治はみなで話し合って進める仕組みをめざした。天皇をうやまいながら、近代的な国の形をととのえる――そのつり合いに、わたしはとても気をくばったのじゃ。"
+  },
+  {
+    keys:["秀吉と似","豊臣秀吉","ひでよし","くらべ","にている","太閤"],
+    a:"わたしは「今太閤(いまたいこう)」とよばれた。昔、農民から天下人になった豊臣秀吉(とよとみひでよし)になぞらえての名よ。低い身分から国のトップへ――たしかに、二人は似ておるかもしれぬ。じゃが秀吉は刀の力で、わたしは法と知恵の力で世にのぼった。そこがちがうのう。"
+  },
+  {
+    keys:["なぜ憲法","どうして憲法","憲法の理由","憲法をつくった理由","必要だった"],
+    a:"なぜ憲法をつくったか。それは、王さまや一部の人の思いつきでなく、しっかりした決まりにもとづいて国を治めるためじゃ。決まりがあれば、政治が行きすぎるのをふせげる。日本が外国とならぶ近代国家になるには、どうしても憲法が要(い)ったのよ。"
+  },
+  {
+    keys:["好きな食べ物","食べ物","たべもの","食事","しょくじ","何を食べ"],
+    a:"食べ物の好みか。じつのところ、わたしの好物をくわしく伝える記録はあまり残っておらぬ。じゃが、客好きのわたしは、人を招いてともに食べ、酒をくみかわすのが好きであった。何を食べるかより、だれと食べるか――それを大事にした男よ。"
+  },
+  {
+    keys:["国づくり","くにづくり","近代国家","強い国","めざしたもの","ゆめ","目標","やりたかった"],
+    a:"わたしが生涯をかけてめざしたのは、外国に負けぬ、強くて豊かな近代国家をつくることじゃ。憲法をつくり、議会をひらき、産業を育て、教育をひろめる。一つひとつは地味でも、それを積み重ねて国は強くなる。わたしは、その土台づくりに一生をささげたのよ。"
+  },
+  {
+    keys:["まとめ","総まとめ","どんな人物","一言でいうと","結局","要するに"],
+    a:"わたし伊藤博文を一言でいえば、「貧しい百姓の子から、日本初の総理大臣・憲法づくりの中心人物にのぼりつめた、明治の国づくりの立て役者」よ。じゃが、その歩みには光も影もある。たたえるだけでなく、あやまちも見つめ、自分の頭で考える――それが、わたしを学ぶいちばんのやり方じゃ。"
+  }
+];
+
+// 入力にいちばん合う答えをさがす
+function findAnswer(text){
+  const t = (text||"").replace(/\s/g,"");
+  if(!t) return null;
+  let best=null, bestScore=0;
+  for(const item of KB){
+    let score=0;
+    for(const k of item.keys){ if(t.includes(k)) score += k.length; }
+    if(score>bestScore){bestScore=score; best=item;}
+  }
+  return bestScore>0 ? best.a : null;
+}
+
+const NOT_FOUND = [
+  "ふむ、それはわたしにもよう分からぬ問いじゃ。言葉を変えて、もう一度たずねてみよ。たとえば『松下村塾』『イギリス留学』『憲法』『内閣総理大臣』などはどうじゃ？",
+  "むむ、それについては答えを持ちあわせておらぬ。べつの言い方で、もう一度きいてみよ。",
+  "はて、聞きおぼえのない問いじゃのう。『長州五傑』や『日清戦争』のことなら、いくらでも語ってやれるぞ。"
+];
+
+const GREET = "やあ、わたしが伊藤博文じゃ！　明治の世に、日本で初めての内閣総理大臣をつとめた者よ。もとは貧しい百姓の子でな。聞きたいことを下のますに入力して、リターンを押すか「きく」ボタンを押すがよい。なんでも答えてやろうぞ！";
+
+// ===== タイプライター表示 =====
+const answerEl = document.getElementById('answer');
+const faceEl = document.getElementById('face');
+let typing=null;
+let mouthTimer=null;
+function startMouth(){
+  stopMouth();
+  // 口を開いた絵と閉じた絵をすばやく切り替えて「ぱくぱく」させる
+  mouthTimer=setInterval(()=>{ faceEl.classList.toggle('talking-open'); },130);
+}
+function stopMouth(){
+  if(mouthTimer){ clearInterval(mouthTimer); mouthTimer=null; }
+  faceEl.classList.remove('talking-open'); // 話し終わりは口を閉じた絵にもどす
+}
+function speak(text, mood){
+  faceEl.classList.remove('talk','seikai'); void faceEl.offsetWidth;
+  faceEl.classList.add(mood || 'talk');
+  startMouth();
+  if(typing) clearInterval(typing);
+  answerEl.innerHTML="";
+  let i=0;
+  typing=setInterval(()=>{
+    if(i>=text.length){clearInterval(typing); stopMouth(); return;}
+    answerEl.appendChild(document.createTextNode(text[i]));
+    i++;
+  },32);
+}
+
+function handleAsk(text){
+  const a = findAnswer(text);
+  if(a){ speak(a); }
+  else{ speak(NOT_FOUND[Math.floor(Math.random()*NOT_FOUND.length)]); }
+}
+
+// ===== 入力イベント =====
+const qEl=document.getElementById('q');
+
+// IME（日本語入力）の変換確定中かどうかを記録する
+let composing=false;
+qEl.addEventListener('compositionstart',()=>{ composing=true; });
+qEl.addEventListener('compositionend',()=>{ composing=false; });
+
+document.getElementById('askBtn').onclick=()=>handleAsk(qEl.value);
+qEl.addEventListener('keydown',e=>{
+  // 漢字変換などの確定リターンでは送信しない。
+  // 変換が確定し、ふつうにリターンを押したときだけ質問を送る。
+  if(e.key==='Enter' && !composing && !e.isComposing){
+    handleAsk(qEl.value);
+  }
+});
+
+// ===== クイズ（4たくいち・16問）=====
+const QUIZ = [
+  { q:"伊藤博文が、日本で初めてついた「国の政治のトップ」の役職は？",
+    c:["内閣総理大臣","将軍","天皇","大名"], a:0,
+    e:"そのとおり、内閣総理大臣じゃ。わたしは1885年、日本で初めての内閣総理大臣になったのよ。" },
+  { q:"伊藤博文が学んだ、吉田松陰の塾の名前は？",
+    c:["寺子屋","松下村塾","適塾","昌平坂学問所"], a:1,
+    e:"松下村塾(しょうかそんじゅく)じゃ。萩にあった、吉田松陰先生の小さな塾よ。" },
+  { q:"若いころ、伊藤博文がこっそり留学した国は？",
+    c:["アメリカ","フランス","イギリス","ドイツ"], a:2,
+    e:"イギリスじゃ。1863年、危険をおかして海をわたり、進んだ国のようすを学んだのよ。" },
+  { q:"伊藤博文がつくった、日本で初めての近代的な憲法は？",
+    c:["十七条の憲法","日本国憲法","五箇条の御誓文","大日本帝国憲法"], a:3,
+    e:"大日本帝国憲法(明治憲法)じゃ。1889年に発布された、わが一生いちばんの仕事よ。" },
+  { q:"伊藤博文の生まれ故郷は、いまの何県？",
+    c:["山口県","東京都","鹿児島県","愛知県"], a:0,
+    e:"山口県(昔の長州)じゃ。木戸孝允や高杉晋作も同じ長州の出よ。" },
+  { q:"伊藤博文が生まれたときの身分は？",
+    c:["大名","百姓(農民)","お公家さん","お坊さん"], a:1,
+    e:"貧しい百姓(ひゃくしょう)の子じゃ。そこから総理大臣にのぼったので「今太閤」とよばれたのよ。" },
+  { q:"伊藤博文が1900年につくった政党(せいとう)は？",
+    c:["自由党","立憲政友会","立憲改進党","進歩党"], a:1,
+    e:"立憲政友会(りっけんせいゆうかい)じゃ。わたしが初代の総裁となった。" },
+  { q:"日清戦争のあと、伊藤博文が結んだ講和条約は？",
+    c:["下関条約","ポーツマス条約","日米和親条約","ベルサイユ条約"], a:0,
+    e:"下関条約(しものせきじょうやく)じゃ。故郷・下関で、清との仲直りをまとめたのよ。" },
+  { q:"伊藤博文が命を落とした場所は？",
+    c:["東京駅","京都","ハルビン駅","ロンドン"], a:2,
+    e:"中国のハルビン駅じゃ。1909年、韓国の独立運動家・安重根に撃たれたのよ。" },
+  { q:"伊藤博文が初代の「統監(とうかん)」をつとめた地域は？",
+    c:["台湾","沖縄","北海道","韓国"], a:3,
+    e:"韓国じゃ。これは日本と韓国とで見方が大きくちがう、むずかしい歴史よ。" },
+  { q:"伊藤博文をふくむ、イギリスへわたった5人の呼び名は？",
+    c:["長州五傑(長州ファイブ)","維新の志士","薩摩四天王","明治の元勲"], a:0,
+    e:"長州五傑(ちょうしゅうごけつ)、いまでいう長州ファイブじゃ。みな近代化をささえた。" },
+  { q:"伊藤博文の、子どものころの名前は？",
+    c:["吉法師","利助","牛若丸","千代丸"], a:1,
+    e:"利助(りすけ)じゃ。のちに俊輔、春輔、そして博文と名を変えていったのよ。" },
+  { q:"昔、伊藤博文の顔がえがかれていたお札(さつ)は？",
+    c:["一万円札","五千円札","千円札","百円札"], a:2,
+    e:"千円札じゃ。1963年から1986年まで使われた。おじいさん世代にはおなじみよ。" },
+  { q:"伊藤博文は、内閣総理大臣をぜんぶで何回つとめた？",
+    c:["1回","2回","4回","7回"], a:2,
+    e:"4回じゃ(初代・5代・7代・10代)。それだけ期待が大きかったのよ。" },
+  { q:"伊藤博文が、憲法をつくるときに手本にした国は？",
+    c:["アメリカ","ドイツ","フランス","中国"], a:1,
+    e:"ドイツじゃ。天皇を中心にすえる仕組みを参考にしたのよ。" },
+  { q:"「私の人生でただ一つほこれること」と伊藤博文が言った、一番に駆けつけた相手は？",
+    c:["西郷隆盛","坂本龍馬","高杉晋作","徳川慶喜"], a:2,
+    e:"高杉晋作(たかすぎしんさく)じゃ。功山寺の挙兵のとき、真っ先に駆けつけたのよ。" },
+];
+
+const QUIZ_PRAISE = ["お見事じゃ！","あっぱれ！","よう知っておるな！","その調子じゃ！","たいしたものよ！"];
+
+let quizOrder=[], quizIdx=0, quizScore=0, quizAnswered=false;
+
+function shuffle(arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+const quizQEl=document.getElementById('quizQ');
+const quizChoicesEl=document.getElementById('quizChoices');
+const quizCountEl=document.getElementById('quizCount');
+const quizScoreEl=document.getElementById('quizScore');
+const quizNextWrap=document.getElementById('quizNextWrap');
+const quizNextBtn=document.getElementById('quizNext');
+
+function startQuiz(){
+  quizOrder=shuffle(QUIZ.map((_,i)=>i));
+  quizIdx=0; quizScore=0; quizScoreEl.textContent="0";
+  showQuizQuestion();
+}
+function showQuizQuestion(){
+  quizAnswered=false;
+  quizNextWrap.style.display="none";
+  const item=QUIZ[quizOrder[quizIdx]];
+  quizCountEl.textContent=`第${quizIdx+1}問 / 全${QUIZ.length}問`;
+  quizQEl.textContent=item.q;
+  quizChoicesEl.innerHTML="";
+  item.c.forEach((choice,i)=>{
+    const b=document.createElement('button');
+    b.className="choice";
+    b.textContent=choice;
+    b.onclick=()=>answerQuiz(i,b);
+    quizChoicesEl.appendChild(b);
+  });
+}
+function answerQuiz(i,btn){
+  if(quizAnswered) return;
+  quizAnswered=true;
+  const item=QUIZ[quizOrder[quizIdx]];
+  const btns=quizChoicesEl.querySelectorAll('.choice');
+  btns.forEach(b=>b.disabled=true);
+  btns[item.a].classList.add('correct');
+  if(i===item.a){
+    quizScore++; quizScoreEl.textContent=quizScore;
+    const praise=QUIZ_PRAISE[Math.floor(Math.random()*QUIZ_PRAISE.length)];
+    speak(praise+" "+item.e, 'seikai');
+  }else{
+    btn.classList.add('wrong');
+    speak("おしい、ちがうのじゃ。答えは「"+item.c[item.a]+"」よ。"+item.e);
+  }
+  quizNextBtn.classList.remove('retry');
+  quizNextBtn.textContent = (quizIdx>=QUIZ.length-1) ? "けっかを見る ▶" : "次の問題へ ▶";
+  quizNextWrap.style.display="flex";
+}
+quizNextBtn.onclick=()=>{
+  if(quizNextBtn.classList.contains('retry')){ startQuiz(); return; }
+  if(quizIdx>=QUIZ.length-1){
+    // 結果発表
+    quizQEl.textContent=`ぜんぶで ${QUIZ.length}問中 ${quizScore}問 せいかい！`;
+    quizChoicesEl.innerHTML="";
+    let msg;
+    if(quizScore===QUIZ.length) msg="まんてんじゃ！　みごと、わたしのことを知りつくしたな。あっぱれ！";
+    else if(quizScore>=QUIZ.length*0.7) msg="よくできた！　博文はかせと名のってよいぞ。";
+    else if(quizScore>=QUIZ.length*0.4) msg="なかなかじゃ。もう一度ちょうせんすれば、もっと強くなれるぞ。";
+    else msg="まだまだこれからよ。「問答」でわたしの話を聞いてから、また来るがよい。";
+    speak(msg, quizScore>=QUIZ.length*0.7?'seikai':'talk');
+    quizNextBtn.textContent="もう一度ちょうせん ▶";
+    quizNextBtn.classList.add('retry');
+    return;
+  }
+  quizIdx++;
+  showQuizQuestion();
+};
+
+// ===== 年表 =====
+const NENPYO = [
+  { y:"1841", e:"天保12年", t:"周防国(いまの<b>山口県光市</b>)に、貧しい百姓の子として生まれる", big:true },
+  { y:"1854頃", e:"安政元年頃", t:"父が足軽・伊藤家の養子に。<b>武士の身分</b>を得て「伊藤」を名のる" },
+  { y:"1857", e:"安政4年", t:"<b>松下村塾</b>に入門し、吉田松陰に学ぶ" },
+  { y:"1859", e:"安政6年", t:"桂小五郎(木戸孝允)の従者に。安政の大獄で師・松陰の遺体を引き取る" },
+  { y:"1863", e:"文久3年", t:"<b>長州五傑</b>の一人としてイギリスへ密航留学。攘夷から開国論へ", big:true },
+  { y:"1864", e:"元治元年", t:"急ぎ帰国。下関戦争の和平交渉で<b>通訳</b>をつとめる" },
+  { y:"1868", e:"明治元年", t:"明治維新後、新政府に出仕。のちに初代<b>兵庫県知事</b>に" },
+  { y:"1870", e:"明治3年", t:"アメリカへわたり、新しいお金の制度づくりに力をつくす" },
+  { y:"1871", e:"明治4年", t:"<b>岩倉使節団</b>の副使として欧米へ。大久保利通の信頼を得る" },
+  { y:"1873", e:"明治6年", t:"帰国し、西郷隆盛らの征韓論に反対する" },
+  { y:"1878", e:"明治11年", t:"大久保利通の暗殺後、その跡を継いで<b>内務卿</b>に就任" },
+  { y:"1882", e:"明治15年", t:"憲法を調べるため<b>ドイツ・オーストリア</b>へわたる" },
+  { y:"1885", e:"明治18年", t:"内閣制度をつくり、<b>初代 内閣総理大臣</b>に就任", big:true },
+  { y:"1888", e:"明治21年", t:"初代<b>枢密院議長</b>に就任し、憲法草案を審議する" },
+  { y:"1889", e:"明治22年", t:"<b>大日本帝国憲法(明治憲法)</b>を発布", big:true },
+  { y:"1890", e:"明治23年", t:"帝国議会がひらかれ、初代<b>貴族院議長</b>に就任" },
+  { y:"1894", e:"明治27年", t:"第2次内閣で<b>日清戦争</b>。翌年、下関条約に調印" },
+  { y:"1900", e:"明治33年", t:"<b>立憲政友会</b>を結成し、初代総裁に。第4次内閣を組織" },
+  { y:"1905", e:"明治38年", t:"日露戦争のあと、初代<b>韓国統監</b>に就任", big:true },
+  { y:"1909", e:"明治42年", t:"ハルビン駅で<b>安重根</b>に撃たれ、68歳で世を去る", big:true },
+];
+const nenpyoEl=document.getElementById('nenpyo');
+NENPYO.forEach(n=>{
+  const li=document.createElement('li');
+  if(n.big) li.className="big";
+  li.innerHTML=`<div class="ny-year">${n.y}<small>${n.e}</small></div><div class="ny-text">${n.t}</div>`;
+  nenpyoEl.appendChild(li);
+});
+
+// ===== 憲法コーナー =====
+const KENPO = [
+  { no:"第1条", easy:"日本は、ずっと続いてきた天皇が治める国だよ。",
+    orig:"大日本帝国ハ万世一系ノ天皇之ヲ統治ス",
+    talk:"第1条は『日本は天皇が治める国だ』と定めた、いちばん大もとの条文じゃ。今の憲法では『国の主役は国民』じゃが、明治のころは天皇を中心にすえたのよ。時代によって、国のかたちは変わるのじゃな。" },
+  { no:"第3条", easy:"天皇は、とてもとうとい存在で、おかしてはいけない。",
+    orig:"天皇ハ神聖ニシテ侵スヘカラス",
+    talk:"第3条は、天皇をとてもとうとい存在とした。明治の国づくりでは、天皇を国のまとめ役・心のよりどころとしたのじゃ。" },
+  { no:"第5条", easy:"法律は、天皇が議会と協力してつくる。",
+    orig:"天皇ハ帝国議会ノ協賛ヲ以テ立法権ヲ行フ",
+    talk:"この第5条が大事でな。法律は天皇ひとりでなく『議会の協賛(きょうさん＝協力)』があってこそ、と定めた。みなで話し合って決める――立憲政治の芽が、ここにあるのよ。" },
+  { no:"第11条", easy:"陸軍・海軍などの軍隊は、天皇がひきいる。",
+    orig:"天皇ハ陸海軍ヲ統帥ス",
+    talk:"第11条は、軍を天皇が率いると定めた条文じゃ。今の憲法は戦争をしないと決めておるから、ここは大きくちがうところよ。くらべて考えてみるとよい。" },
+  { no:"第29条", easy:"国民は、言いたいことを言ったり、集まったりする自由がある。ただし『法律で決めた範囲』の中で。",
+    orig:"日本臣民ハ法律ノ範囲内ニ於テ言論著作印行集会及結社ノ自由ヲ有ス",
+    talk:"第29条は、言論や集会の自由を国民に認めた。じゃが『法律の範囲内』という条件つきでな。今の憲法のように『おかせない永久の権利』とまでは言いきっておらぬ。そこが明治憲法の特徴(とくちょう)よ。" },
+  { no:"第55条", easy:"大臣たちが天皇を助けて政治を行い、その責任を負う。",
+    orig:"国務各大臣ハ天皇ヲ輔弼シ其ノ責ニ任ス",
+    talk:"第55条は、大臣が天皇を『輔弼(ほひつ＝助ける)』すると定めた。内閣制度をつくったわたしらしい条文じゃろう。政治の責任は大臣が負う、という考えよ。" },
+];
+const kenpoCardsEl=document.getElementById('kenpoCards');
+KENPO.forEach((k,idx)=>{
+  const b=document.createElement('button');
+  b.className="kcard";
+  b.innerHTML=`<div class="kno">${k.no}</div><div class="keasy">${k.easy}</div><div class="korig"><span>原文：</span>${k.orig}</div>`;
+  b.onclick=()=>{
+    kenpoCardsEl.querySelectorAll('.kcard').forEach(c=>c.classList.remove('sel'));
+    b.classList.add('sel');
+    speak(k.no+"じゃな。"+k.talk, 'talk');
+  };
+  kenpoCardsEl.appendChild(b);
+});
+
+const COMPARE = [
+  ["できた年","1889年に発布(明治22年)","1946年に公布、1947年に施行"],
+  ["国の主役(主権)","天皇","国民"],
+  ["国民のよび名","「臣民(しんみん)」","「国民」"],
+  ["国民の権利","法律で決めた範囲内でみとめる","おかしてはいけない永久の権利(基本的人権)"],
+  ["軍隊・戦争","天皇が軍をひきいる。兵役の義務がある","戦争をしない。戦力を持たない(第9条)"],
+  ["議会","帝国議会(貴族院・衆議院)","国会(衆議院・参議院)"],
+  ["だれが変えられる","天皇の発議(はつぎ)で","国会が発議し、国民投票で決める"],
+];
+const cmpBody=document.getElementById('cmpBody');
+COMPARE.forEach(row=>{
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td class="k">${row[0]}</td><td>${row[1]}</td><td>${row[2]}</td>`;
+  cmpBody.appendChild(tr);
+});
+
+// ===== 発布式の再現（紙芝居）=====
+const HAPPU = [
+  {
+    cap:"明治22年2月11日の朝",
+    talk:"明治22年(1889年)2月11日――日本の建国を祝う『紀元節(きげんせつ)』の朝じゃ。雪のちらつく中、東京の宮中(きゅうちゅう＝天皇のお住まい)で、いよいよ憲法を世に出す『発布式(はっぷしき)』が行われる。さあ、その日をのぞいてみよう。",
+    art:`<svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2b4e"/><stop offset="1" stop-color="#3b4f7d"/></linearGradient></defs>
+      <rect width="400" height="220" fill="url(#sky)"/>
+      <circle cx="320" cy="58" r="40" fill="#f2cd6b" opacity="0.45"/>
+      <rect y="168" width="400" height="52" fill="#e8eef6"/>
+      <polygon points="108,112 292,112 256,80 144,80" fill="#9b2d3b" stroke="#d9a441" stroke-width="2.5"/>
+      <rect x="122" y="112" width="156" height="58" fill="#2a3a64" stroke="#d9a441" stroke-width="2"/>
+      <rect x="150" y="130" width="20" height="40" fill="#15213d"/>
+      <rect x="230" y="130" width="20" height="40" fill="#15213d"/>
+      <rect x="190" y="122" width="20" height="48" fill="#d9a441"/>
+      <rect x="62" y="64" width="5" height="108" fill="#f4ead6"/>
+      <rect x="67" y="66" width="50" height="32" fill="#f4ead6" stroke="#d9a441" stroke-width="1.5"/>
+      <circle cx="92" cy="82" r="11" fill="#b03a2e"/>
+      <g fill="#ffffff"><circle cx="60" cy="40" r="2.4"/><circle cx="140" cy="56" r="2"/><circle cx="200" cy="30" r="2.4"/><circle cx="260" cy="100" r="2"/><circle cx="350" cy="140" r="2.4"/><circle cx="110" cy="150" r="2"/><circle cx="300" cy="40" r="2"/><circle cx="180" cy="120" r="2"/></g>
+    </svg>`
+  },
+  {
+    cap:"何年もかけて、つくってきた",
+    talk:"この日のために、わたしは何年もかけて準備してきた。総理大臣の座をいったん退き、枢密院議長(すうみついんぎちょう)として、仲間とともに草案(そうあん)を何度も練り直したのじゃ。長い苦労が、ついに実を結ぶ日よ。",
+    art:`<svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
+      <rect width="400" height="220" fill="#1d2b4e"/>
+      <circle cx="300" cy="70" r="46" fill="#f2cd6b" opacity="0.18"/>
+      <rect x="40" y="150" width="320" height="14" fill="#6e1f29"/>
+      <rect x="56" y="164" width="12" height="44" fill="#4a141c"/>
+      <rect x="332" y="164" width="12" height="44" fill="#4a141c"/>
+      <rect x="70" y="120" width="70" height="30" fill="#d9a441" stroke="#15213d" stroke-width="1.5"/>
+      <rect x="78" y="100" width="62" height="20" fill="#9b2d3b" stroke="#15213d" stroke-width="1.5"/>
+      <rect x="86" y="84" width="54" height="16" fill="#f4ead6" stroke="#15213d" stroke-width="1.5"/>
+      <rect x="180" y="110" width="120" height="40" rx="4" fill="#f4ead6" stroke="#d9a441" stroke-width="2"/>
+      <circle cx="180" cy="130" r="20" fill="#e7d8ba" stroke="#d9a441" stroke-width="2"/>
+      <circle cx="300" cy="130" r="20" fill="#e7d8ba" stroke="#d9a441" stroke-width="2"/>
+      <text x="240" y="137" font-family="serif" font-size="20" fill="#9b2d3b" text-anchor="middle">憲 法 草 案</text>
+      <circle cx="318" cy="96" r="9" fill="#f2cd6b"/><rect x="315" y="100" width="6" height="20" fill="#d9a441"/>
+    </svg>`
+  },
+  {
+    cap:"宮中の発布式",
+    talk:"宮中の正殿(せいでん)には、大臣や役人、外国の使者(ししゃ)たちがずらりと集まった。みな、息をのんで、その時を待っておる。日本の歴史が動く瞬間(しゅんかん)じゃ。",
+    art:`<svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
+      <rect width="400" height="220" fill="#241c33"/>
+      <rect y="0" width="400" height="120" fill="#2a3a64"/>
+      <rect y="120" width="400" height="100" fill="#3a2c1d"/>
+      <rect x="40" y="30" width="16" height="120" fill="#d9a441"/>
+      <rect x="344" y="30" width="16" height="120" fill="#d9a441"/>
+      <rect x="150" y="40" width="100" height="70" fill="#9b2d3b" stroke="#d9a441" stroke-width="2"/>
+      <polygon points="140,40 260,40 240,22 160,22" fill="#6e1f29" stroke="#d9a441" stroke-width="2"/>
+      <rect x="185" y="60" width="30" height="50" fill="#f2cd6b"/>
+      <g fill="#e7d8ba">
+        <g><circle cx="100" cy="150" r="9"/><polygon points="91,160 109,160 113,192 87,192"/></g>
+        <g><circle cx="140" cy="150" r="9"/><polygon points="131,160 149,160 153,192 127,192"/></g>
+        <g><circle cx="180" cy="150" r="9"/><polygon points="171,160 189,160 193,192 167,192"/></g>
+        <g><circle cx="220" cy="150" r="9"/><polygon points="211,160 229,160 233,192 207,192"/></g>
+        <g><circle cx="260" cy="150" r="9"/><polygon points="251,160 269,160 273,192 247,192"/></g>
+        <g><circle cx="300" cy="150" r="9"/><polygon points="291,160 309,160 313,192 287,192"/></g>
+      </g>
+    </svg>`
+  },
+  {
+    cap:"天皇が 憲法を さずける",
+    talk:"明治天皇が、憲法を時の総理大臣・黒田清隆(くろだきよたか)に手わたされた。これは、天皇が国民にさずける形の憲法――『欽定憲法(きんていけんぽう)』とよばれるものよ。わたしは枢密院議長として、その場を見守っておった。",
+    art:`<svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
+      <rect width="400" height="220" fill="#2a3a64"/>
+      <rect y="160" width="400" height="60" fill="#6e1f29"/>
+      <circle cx="200" cy="46" r="40" fill="#f2cd6b" opacity="0.3"/>
+      <rect x="120" y="118" width="80" height="44" fill="#9b2d3b" stroke="#d9a441" stroke-width="2"/>
+      <g><circle cx="160" cy="86" r="16" fill="#f4ead6"/><polygon points="142,100 178,100 184,162 136,162" fill="#d9a441"/></g>
+      <g><circle cx="270" cy="108" r="14" fill="#f4ead6"/><polygon points="254,120 286,120 290,176 250,176" fill="#15213d"/></g>
+      <rect x="190" y="104" width="40" height="14" rx="3" fill="#f4ead6" stroke="#9b2d3b" stroke-width="2"/>
+      <g stroke="#f2cd6b" stroke-width="2"><line x1="200" y1="14" x2="200" y2="2"/><line x1="170" y1="20" x2="164" y2="9"/><line x1="230" y1="20" x2="236" y2="9"/></g>
+    </svg>`
+  },
+  {
+    cap:"日本は『立憲国家』になった",
+    talk:"こうして、日本は法(ほう)にもとづいて治める『立憲国家(りっけんこっか)』となった。近代的な憲法を持つ国は、当時のアジアではめずらしく、世界もおどろいたのじゃ。",
+    art:`<svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="dawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2cd6b"/><stop offset="1" stop-color="#9b2d3b"/></linearGradient></defs>
+      <rect width="400" height="220" fill="url(#dawn)"/>
+      <circle cx="200" cy="120" r="60" fill="#f4ead6" opacity="0.85"/>
+      <g fill="#5c7a4a" stroke="#2a3a1d" stroke-width="1.5">
+        <path d="M120 90 q20 -16 38 -4 q14 -10 26 6 q18 -2 16 18 q-30 8 -44 2 q-24 6 -32 -6 q-12 -6 -4 -16z"/>
+        <path d="M210 120 q24 -10 40 4 q22 -4 30 14 q16 6 6 22 q-40 6 -56 -2 q-26 4 -30 -12 q-6 -18 10 -30z"/>
+        <ellipse cx="180" cy="170" rx="34" ry="14"/>
+      </g>
+      <rect x="250" y="40" width="96" height="60" rx="4" fill="#f4ead6" stroke="#15213d" stroke-width="2" transform="rotate(8 298 70)"/>
+      <text x="298" y="78" font-family="serif" font-size="26" fill="#9b2d3b" text-anchor="middle" transform="rotate(8 298 70)">憲 法</text>
+    </svg>`
+  },
+  {
+    cap:"町は お祭りさわぎ",
+    talk:"町に出れば、お祭りさわぎよ。旗(はた)やちょうちんがかざられ、人々は『けんぽうばんざい!』と大よろこび。新しい時代の始まりを、みなが祝ったのじゃ。",
+    art:`<svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
+      <rect width="400" height="220" fill="#1d2b4e"/>
+      <rect y="172" width="400" height="48" fill="#3a2c1d"/>
+      <path d="M0 40 Q200 70 400 40" stroke="#d9a441" stroke-width="2.5" fill="none"/>
+      <g>
+        <g><rect x="50" y="44" width="6" height="10" fill="#d9a441"/><ellipse cx="53" cy="68" rx="16" ry="20" fill="#b03a2e" stroke="#f2cd6b" stroke-width="1.5"/></g>
+        <g><rect x="130" y="56" width="6" height="10" fill="#d9a441"/><ellipse cx="133" cy="80" rx="16" ry="20" fill="#b03a2e" stroke="#f2cd6b" stroke-width="1.5"/></g>
+        <g><rect x="210" y="60" width="6" height="10" fill="#d9a441"/><ellipse cx="213" cy="84" rx="16" ry="20" fill="#b03a2e" stroke="#f2cd6b" stroke-width="1.5"/></g>
+        <g><rect x="290" y="56" width="6" height="10" fill="#d9a441"/><ellipse cx="293" cy="80" rx="16" ry="20" fill="#b03a2e" stroke="#f2cd6b" stroke-width="1.5"/></g>
+        <g><rect x="350" y="46" width="6" height="10" fill="#d9a441"/><ellipse cx="353" cy="70" rx="16" ry="20" fill="#b03a2e" stroke="#f2cd6b" stroke-width="1.5"/></g>
+      </g>
+      <g fill="#f4ead6">
+        <g><circle cx="90" cy="150" r="10"/><polygon points="80,162 100,162 104,196 76,196"/><rect x="100" y="150" width="26" height="4" fill="#9b2d3b"/></g>
+        <g><circle cx="180" cy="156" r="10"/><polygon points="170,168 190,168 194,200 166,200"/></g>
+        <g><circle cx="250" cy="152" r="10"/><polygon points="240,164 260,164 264,198 236,198"/><rect x="224" y="150" width="26" height="4" fill="#9b2d3b"/></g>
+        <g><circle cx="320" cy="158" r="10"/><polygon points="310,170 330,170 334,202 306,202"/></g>
+      </g>
+    </svg>`
+  },
+  {
+    cap:"『けんぷのはっぴ』の笑い話",
+    talk:"おかしな話もある。『憲法発布(けんぽうはっぷ)』を、音のよく似た『絹布(けんぷ)の法被(はっぴ)』――きれいな着物がもらえる、と聞きまちがえた人もいたのじゃ。憲法という言葉が、それほど新しかった証(あかし)よ。ふふ。",
+    art:`<svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
+      <rect width="400" height="220" fill="#2a3a64"/>
+      <g><circle cx="110" cy="86" r="20" fill="#f4ead6"/><polygon points="86,104 134,104 140,180 80,180" fill="#9b2d3b"/></g>
+      <path d="M250 60 q60 -6 60 36 q0 30 -34 32 l4 18 -22 -16 q-46 -6 -46 -34 q0 -42 38 -36z" fill="#f4ead6"/>
+      <text x="276" y="92" font-family="serif" font-size="15" fill="#9b2d3b" text-anchor="middle">けんぷの</text>
+      <text x="276" y="112" font-family="serif" font-size="15" fill="#9b2d3b" text-anchor="middle">はっぴ？</text>
+      <g transform="translate(255,150)">
+        <polygon points="0,0 50,0 50,40 38,40 38,16 12,16 12,40 0,40" fill="#d9a441" stroke="#15213d" stroke-width="1.5"/>
+        <rect x="-10" y="0" width="12" height="30" fill="#b9842f" stroke="#15213d" stroke-width="1.5"/>
+        <rect x="48" y="0" width="12" height="30" fill="#b9842f" stroke="#15213d" stroke-width="1.5"/>
+      </g>
+    </svg>`
+  },
+  {
+    cap:"わが一生で、いちばん誇らしい日",
+    talk:"貧しい百姓の子だったわたしが、日本で初めての憲法を仕上げた。長い道のりであったが、これがわが一生で、いちばん誇(ほこ)らしい一日じゃ。みなも、いつか『これを成しとげた』と胸をはれる日を、その手でつくってほしい。",
+    mood:"seikai",
+    art:`<svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
+      <defs><radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#3a4d78"/><stop offset="1" stop-color="#15213d"/></radialGradient></defs>
+      <rect width="400" height="220" fill="url(#glow)"/>
+      <g stroke="#f2cd6b" stroke-width="3" opacity="0.7">
+        <line x1="200" y1="110" x2="200" y2="20"/><line x1="200" y1="110" x2="290" y2="40"/><line x1="200" y1="110" x2="320" y2="110"/><line x1="200" y1="110" x2="290" y2="180"/><line x1="200" y1="110" x2="110" y2="180"/><line x1="200" y1="110" x2="80" y2="110"/><line x1="200" y1="110" x2="110" y2="40"/>
+      </g>
+      <rect x="150" y="78" width="100" height="64" rx="6" fill="#f4ead6" stroke="#d9a441" stroke-width="3"/>
+      <text x="200" y="120" font-family="serif" font-size="30" fill="#9b2d3b" text-anchor="middle">憲 法</text>
+      <circle cx="252" cy="86" r="13" fill="#b03a2e"/>
+      <text x="252" y="91" font-family="serif" font-size="14" fill="#f4ead6" text-anchor="middle">完</text>
+    </svg>`
+  },
+];
+
+const happuArt=document.getElementById('happuArt');
+const happuCap=document.getElementById('happuCap');
+const happuDots=document.getElementById('happuDots');
+const happuNext=document.getElementById('happuNext');
+let happuIdx=0;
+HAPPU.forEach((_,i)=>{ const d=document.createElement('span'); d.className="d"; happuDots.appendChild(d); });
+
+function showHappuScene(){
+  const s=HAPPU[happuIdx];
+  happuArt.innerHTML=s.art;
+  happuCap.textContent=s.cap;
+  happuDots.querySelectorAll('.d').forEach((d,i)=>d.classList.toggle('on', i<=happuIdx));
+  speak(s.talk, s.mood || 'talk');
+  if(happuIdx>=HAPPU.length-1){
+    happuNext.textContent="もう一度 見る ▶";
+    happuNext.classList.add('replay');
+  }else{
+    happuNext.textContent="次へ ▶";
+    happuNext.classList.remove('replay');
+  }
+}
+function startHappu(){ happuIdx=0; showHappuScene(); }
+happuNext.onclick=()=>{
+  if(happuIdx>=HAPPU.length-1){ happuIdx=0; }
+  else{ happuIdx++; }
+  showHappuScene();
+};
+
+// ===== タブ切り替え =====
+const tabs=document.querySelectorAll('.tab');
+const panels={
+  qa:document.getElementById('panel-qa'),
+  quiz:document.getElementById('panel-quiz'),
+  nenpyo:document.getElementById('panel-nenpyo'),
+  kenpo:document.getElementById('panel-kenpo'),
+  happu:document.getElementById('panel-happu')
+};
+let quizStarted=false;
+tabs.forEach(tab=>{
+  tab.onclick=()=>{
+    tabs.forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    Object.values(panels).forEach(p=>p.classList.remove('show'));
+    const name=tab.dataset.tab;
+    panels[name].classList.add('show');
+    if(name==='qa'){ speak(GREET); }
+    else if(name==='quiz'){ speak("クイズの時間じゃ！　4つの中から正しいものをえらんでごらん。さあ、いくぞ！"); if(!quizStarted){ startQuiz(); quizStarted=true; } }
+    else if(name==='nenpyo'){ speak("これがわたしの一生の年表(ねんぴょう)じゃ。生まれてから世を去るまで、どんな歩みだったか、たどってみよ。"); }
+    else if(name==='kenpo'){ speak("わが一生いちばんの仕事、大日本帝国憲法じゃ。むずかしい条文を、やさしく言いなおしてみたぞ。カードをタップして、今の憲法ともくらべてごらん。"); }
+    else if(name==='happu'){ startHappu(); }
+  };
+});
+
+// 最初のあいさつ
+speak(GREET);
+</script>
+</body>
+</html>
